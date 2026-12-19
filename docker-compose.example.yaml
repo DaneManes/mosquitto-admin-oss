@@ -1,0 +1,46 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+    environment:
+      - TZ=${TZ:-UTC}
+    volumes:
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
+      - ./config:/mosquitto/config
+      - ./data:/mosquitto/data
+      - ./log:/mosquitto/log
+    networks:
+      - mosquitto
+
+  mosquitto-admin:
+    build: .
+    container_name: mosquitto-admin
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+    ports:
+      - "8088:8088"
+    env_file:
+      - .env
+    environment:
+      - TZ=${TZ:-UTC}
+      - MOSQUITTO_PASSWD_FILE=/mosquitto/config/passwd
+      - MOSQUITTO_ACL_FILE=/mosquitto/config/acl
+      - MOSQUITTO_VAULT_FILE=/mosquitto/config/.passwords.json
+      - MOSQUITTO_CONTAINER_NAME=mosquitto
+      - DOCKER_SOCKET_PATH=/var/run/docker.sock
+    volumes:
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
+      - ./config:/mosquitto/config
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - mosquitto
+
+networks:
+  mosquitto:
+    driver: bridge
